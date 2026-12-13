@@ -43,10 +43,13 @@ All models: resize, convert to RGB, and normalize with ImageNet mean `[0.485, 0.
 Baseline layers: Conv(3->16, 3x3) + ReLU + MaxPool, Conv(16->32, 3x3) + ReLU + MaxPool, global average pooling, Linear(32->4).
 
 ### Differences from the paper
+- Stage 2 runs 5 epochs instead of 31. Training is on CPU, where one stage 2 epoch takes about 5 minutes; 31 epochs for three seeds would take more than 20 hours.
 - The paper rescales pixels to [0, 1] with feature-wise centering; ImageNet normalization is used here because the PyTorch pretrained weights expect it.
 - The paper uses a validation split only (20%); this project adds a separate test set.
 - Four output classes instead of two.
 - The width shift in the paper is [-20, 20] pixels; at 128 x 128 this is approximated as a fraction of 0.16.
+- The paper does not say which layers are unfrozen in fine-tuning; unfreezing the whole backbone in stage 2 is our assumption.
+- BatchNorm: in Keras, `trainable = False` also keeps BatchNorm layers in inference mode. In PyTorch, `model.train()` still updates BatchNorm running statistics while the backbone weights are frozen, so stage 1 is not identical to the paper. This may contribute to the lower accuracy.
 
 ### Inconsistencies in the paper and our choices
 | Topic | What the paper says | Our choice |
@@ -159,3 +162,4 @@ The dataset and the weights of the baseline and paper models are not included in
 - The improvement combines several changes, so their individual effects are unknown; part of the gap may come from the paper model's shortened training
 - Single dataset; results may not transfer to other fundus datasets
 - Educational project only, not a medical diagnostic tool
+
