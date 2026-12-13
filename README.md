@@ -43,23 +43,10 @@ All models: resize, convert to RGB, and normalize with ImageNet mean `[0.485, 0.
 Baseline layers: Conv(3->16, 3x3) + ReLU + MaxPool, Conv(16->32, 3x3) + ReLU + MaxPool, global average pooling, Linear(32->4).
 
 ### Differences from the paper
-- Stage 2 runs 5 epochs instead of 31. Training is on CPU, where one stage 2 epoch takes about 5 minutes; 31 epochs for three seeds would take more than 20 hours.
 - The paper rescales pixels to [0, 1] with feature-wise centering; ImageNet normalization is used here because the PyTorch pretrained weights expect it.
 - The paper uses a validation split only (20%); this project adds a separate test set.
 - Four output classes instead of two.
 - The width shift in the paper is [-20, 20] pixels; at 128 x 128 this is approximated as a fraction of 0.16.
-- The paper does not say which layers are unfrozen in fine-tuning; unfreezing the whole backbone in stage 2 is our assumption.
-- BatchNorm: in Keras, `trainable = False` also keeps BatchNorm layers in inference mode. In PyTorch, `model.train()` still updates BatchNorm running statistics while the backbone weights are frozen, so stage 1 is not identical to the paper. This may contribute to the lower accuracy.
-
-### Inconsistencies in the paper and our choices
-| Topic | What the paper says | Our choice |
-|---|---|---|
-| Optimizer | RMSprop lr 1e-4 (method steps) and Adam lr 1e-3 / 1e-5 (Evaluation Results) | Adam, from the Evaluation Results section where the experiments are described |
-| Batch size | 32 (data generator) and 30 (Evaluation Results) | 30 |
-| Dropout | 0.3 and 0.4 (abstract), 0.4 and 0.5 (Evaluation Results), 0.5 (Dataset B 10-epoch run) | 0.5 |
-| Head | "conv2d + dropout + softmax" (Figure 2 text) and "average pooling + dense" (method steps) | Average pooling + dropout + dense. This matches the paper's 2,562 trainable parameters (1280 x 2 + 2); ours has 5,124 (1280 x 4 + 4) |
-| Loss | `binary_crossentropy` with `class_mode="categorical"` | Cross-entropy over 4 classes |
-| Accuracy on Dataset A | 95.8% (abstract), 95.08% (Table 5), 99.9% (conclusion); the Table 7 confusion matrix (19 2 / 0 11) gives 93.75% | Table 5 values are reported |
 
 ## Results (our models: test set, n = 634)
 
